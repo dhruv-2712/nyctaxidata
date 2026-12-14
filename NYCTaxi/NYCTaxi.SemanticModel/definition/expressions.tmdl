@@ -1,0 +1,5 @@
+expression DataFolder = "C:\dvproj\data\" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: 3be8aa78-fe25-4a06-b02b-ad54648d979a
+
+	annotation PBI_ResultType = Text
+

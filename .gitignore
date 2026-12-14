@@ -1,0 +1,15 @@
+# large / regenerable data
+data/yellow_tripdata_2024-01.parquet
+data/trips_clean.parquet
+data/taxi_zones.zip
+data/zones_shp/
+
+# Power BI local cache
+**/.pbi/cache.abf
+**/.pbi/localSettings.json
+
+# tooling / misc
+.omc/
+**/.omc/
+*.pdf
+__pycache__/

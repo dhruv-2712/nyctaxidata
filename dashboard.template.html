@@ -1,0 +1,286 @@
+<title>NYC Taxi Trip Explorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky title band, KPI strip, dataset showcase, then a 12-column chart grid grouped by question (when, how much, where). */
+:root {
+  --bg: #f2f4f7; --surface: #ffffff; --ink: #121c2b; --ink2: #4a586b; --ink3: #7a8798;
+  --line: #dfe4ea; --grid: #e8ecf1;
+  --c1: #d99400; --c2: #2c6bd6; --c3: #14917f; --c4: #c23d78; --c5: #8793a3;
+  --heat: 217,148,0;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b1119; --surface: #131b27; --ink: #eef2f7; --ink2: #a9b5c5; --ink3: #77859a;
+  --line: #243044; --grid: #1c2636;
+  --c1: #ffc72c; --c2: #6ba2ff; --c3: #3fcdb8; --c4: #f184b0; --c5: #8b97a8; --heat: 255,199,44;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0b1119; --surface: #131b27; --ink: #eef2f7; --ink2: #a9b5c5; --ink3: #77859a;
+  --line: #243044; --grid: #1c2636;
+  --c1: #ffc72c; --c2: #6ba2ff; --c3: #3fcdb8; --c4: #f184b0; --c5: #8b97a8; --heat: 255,199,44;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.5;
+  padding-block: 0 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1240px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; letter-spacing: -.01em; }
+.mono, td, .kpi b, .fact { font-variant-numeric: tabular-nums; }
+
+header { padding-block: 44px 28px; display: grid; gap: 14px; }
+.eyebrow { font: 500 12px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink3); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.eyebrow i { width: 28px; height: 10px; border-radius: 2px; background: repeating-linear-gradient(90deg, var(--c1) 0 6px, var(--ink) 6px 12px); display: inline-block; }
+h1 { font-size: clamp(34px, 6vw, 68px); line-height: 1; font-weight: 800; }
+h1 em { font-style: normal; color: var(--c1); }
+.lede { max-width: 66ch; color: var(--ink2); font-size: 16px; margin: 0; }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-block: 8px 12px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; min-width: 0; }
+.kpi span { font: 500 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink3); }
+.kpi b { display: block; font: 800 clamp(24px, 3vw, 34px)/1.15 var(--font-display); margin-top: 6px; }
+.kpi small { color: var(--ink3); }
+
+section { margin-top: 44px; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.sec-head h2 { font-size: 26px; font-weight: 800; }
+.sec-head p { margin: 0; color: var(--ink3); max-width: 60ch; }
+
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 18px 14px; min-width: 0; grid-column: span 6; display: flex; flex-direction: column; gap: 10px; }
+.card.w4 { grid-column: span 4; } .card.w8 { grid-column: span 8; } .card.w12 { grid-column: span 12; }
+.card h3 { font-size: 17px; font-weight: 600; }
+.card .sub { color: var(--ink3); font-size: 12.5px; margin-top: 2px; }
+.chart { position: relative; height: 270px; min-height: 0; }
+.chart.tall { height: 340px; }
+.fact { font-size: 12.5px; color: var(--ink2); border-top: 1px dashed var(--line); padding-top: 9px; margin-top: auto; }
+.fact b { color: var(--ink); font-weight: 600; }
+@media (max-width: 900px) { .card, .card.w4, .card.w8 { grid-column: span 12; } }
+
+/* dataset block */
+.schema { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.chip { font: 400 12px var(--font-mono); padding: 4px 9px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink2); }
+.chip small { color: var(--ink3); margin-left: 6px; }
+.tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th { text-align: left; font: 500 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); padding: 11px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; position: sticky; top: 0; background: var(--surface); }
+td { padding: 9px 14px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.n, th.n { text-align: right; }
+tbody tr:hover td { background: color-mix(in srgb, var(--c1) 10%, transparent); }
+.note { color: var(--ink3); font-size: 12.5px; margin: 10px 2px 0; }
+
+/* heatmap */
+.heat { display: grid; grid-template-columns: 38px repeat(24, minmax(0, 1fr)); gap: 2px; font: 400 10.5px var(--font-mono); color: var(--ink3); }
+.heat .cell { aspect-ratio: 1.15; border-radius: 3px; background: rgba(var(--heat), var(--a)); cursor: crosshair; outline-offset: 1px; }
+.heat .cell:hover { outline: 2px solid var(--ink); }
+.heat .lab { display: flex; align-items: center; }
+.heat .hl { text-align: center; }
+.legend { display: flex; align-items: center; gap: 8px; font: 400 11px var(--font-mono); color: var(--ink3); }
+.legend i { flex: 0 0 120px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, rgba(var(--heat), .06), rgba(var(--heat), 1)); }
+.readout { font: 500 13px var(--font-mono); color: var(--ink); min-height: 20px; }
+
+footer { margin-top: 48px; color: var(--ink3); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 16px; }
+a { color: var(--c2); }
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow"><i></i><span>NYC TLC yellow taxi records</span><span>January 2024</span></div>
+  <h1>New York Taxi Data <em>Analysis &amp; Visualization</em></h1>
+  <p class="lede">Every yellow cab trip in New York City for one month, turned into charts. We look at when people ride, what they pay, how far they go, and which neighborhoods the trips start in.</p>
+</header>
+
+<div class="kpis" id="kpis"></div>
+
+<section>
+  <div class="sec-head"><h2>The dataset</h2><p id="ds-sum"></p></div>
+  <div class="schema" id="schema"></div>
+  <div class="tablewrap"><table id="sample"></table></div>
+  <p class="note">14 random trips from the cleaned data. Zone IDs were replaced with names from the TLC zone lookup table.</p>
+</section>
+
+<section>
+  <div class="sec-head"><h2>When people ride</h2><p>Trip counts by hour, day of week and calendar date.</p></div>
+  <div class="grid">
+    <div class="card w8"><div><h3>Trips by hour of day</h3><div class="sub">Pickups per hour, whole month</div></div><div class="chart"><canvas id="c-hour"></canvas></div><div class="fact" id="f-hour"></div></div>
+    <div class="card w4"><div><h3>Trips by day of week</h3><div class="sub">Total pickups</div></div><div class="chart"><canvas id="c-dow"></canvas></div><div class="fact" id="f-dow"></div></div>
+    <div class="card w12"><div><h3>Daily trip volume</h3><div class="sub">Pickups per calendar day</div></div><div class="chart"><canvas id="c-daily"></canvas></div><div class="fact" id="f-daily"></div></div>
+    <div class="card w12"><div><h3>Demand heatmap: day × hour</h3><div class="sub">Darker cells have more pickups. Hover a cell for its count.</div></div>
+      <div class="heat" id="heat"></div>
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><div class="readout" id="heat-read">&nbsp;</div><div class="legend"><span>fewer</span><i></i><span>more</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><h2>Fares and trip length</h2><p>How much a ride costs, how far it goes, and how the two relate.</p></div>
+  <div class="grid">
+    <div class="card"><div><h3>Fare distribution</h3><div class="sub">Trips per $5 fare band</div></div><div class="chart"><canvas id="c-fare"></canvas></div><div class="fact" id="f-fare"></div></div>
+    <div class="card"><div><h3>Trip distance distribution</h3><div class="sub">Trips per distance band, miles</div></div><div class="chart"><canvas id="c-dist"></canvas></div><div class="fact" id="f-dist"></div></div>
+    <div class="card w8"><div><h3>Distance vs. fare</h3><div class="sub">1,800 randomly sampled trips with a fitted line</div></div><div class="chart tall"><canvas id="c-scatter"></canvas></div><div class="fact" id="f-scatter"></div></div>
+    <div class="card w4"><div><h3>Average fare by hour</h3><div class="sub">Dollars per trip</div></div><div class="chart tall"><canvas id="c-hfare"></canvas></div><div class="fact" id="f-hfare"></div></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><h2>Passengers and payment</h2><p>Who rides and how they pay.</p></div>
+  <div class="grid">
+    <div class="card w4"><div><h3>Payment type</h3><div class="sub">Share of trips</div></div><div class="chart"><canvas id="c-pay"></canvas></div><div class="fact" id="f-pay"></div></div>
+    <div class="card w4"><div><h3>Passengers per trip</h3><div class="sub">Trips by party size</div></div><div class="chart"><canvas id="c-pass"></canvas></div><div class="fact" id="f-pass"></div></div>
+    <div class="card w4"><div><h3>Average fare by weekday</h3><div class="sub">Dollars per trip</div></div><div class="chart"><canvas id="c-wfare"></canvas></div><div class="fact" id="f-wfare"></div></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><h2>Where trips start and end</h2><p>Taxi zones with the most pickups and drop-offs, and pickups by borough.</p></div>
+  <div class="grid">
+    <div class="card"><div><h3>Top 10 pickup zones</h3><div class="sub">Trips</div></div><div class="chart tall"><canvas id="c-pu"></canvas></div></div>
+    <div class="card"><div><h3>Top 10 drop-off zones</h3><div class="sub">Trips</div></div><div class="chart tall"><canvas id="c-do"></canvas></div></div>
+    <div class="card w12"><div><h3>Pickups by borough</h3><div class="sub">Share of all trips</div></div><div class="chart" style="height:220px"><canvas id="c-bor"></canvas></div><div class="fact" id="f-bor"></div></div>
+  </div>
+</section>
+
+<footer>Source: NYC Taxi &amp; Limousine Commission yellow taxi trip records, January 2024. Cleaning kept trips with a fare between $0 and $200, a distance between 0 and 50 miles, 1 to 6 passengers and a pickup inside the month.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const D = /*DATA*/;
+const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const FULLDAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("en-US");
+const usd = n => "$" + n.toLocaleString("en-US", {maximumFractionDigits: 2, minimumFractionDigits: 2});
+const hr = h => (h % 12 || 12) + (h < 12 ? " AM" : " PM");
+const sum = a => a.reduce((x, y) => x + y, 0);
+const argmax = a => a.indexOf(Math.max(...a));
+const argmin = a => a.indexOf(Math.min(...a));
+
+/* ---------- static blocks ---------- */
+const K = D.kpi;
+$("kpis").innerHTML = [
+  ["Trips", fmt(K.trips), `${fmt(D.rows_raw)} raw rows`],
+  ["Fare revenue", "$" + (K.revenue / 1e6).toFixed(1) + "M", "total amount charged"],
+  ["Average fare", usd(K.avg_fare), "metered fare only"],
+  ["Average distance", K.avg_dist.toFixed(2) + " mi", `${D.avg_mins.toFixed(0)} min average ride`],
+  ["Average tip", usd(K.avg_tip), "card payments"],
+  ["Passengers", K.avg_pass.toFixed(2), "average per trip"],
+].map(([l, v, s]) => `<div class="kpi"><span>${l}</span><b>${v}</b><small>${s}</small></div>`).join("");
+
+$("ds-sum").textContent = `${fmt(D.rows_raw)} rows and ${D.columns.length} columns. ${fmt(D.rows_clean)} rows (${(100 * D.rows_clean / D.rows_raw).toFixed(1)}%) remain after cleaning.`;
+$("schema").innerHTML = D.columns.map(([c, t]) => `<span class="chip">${c}<small>${t.replace("datetime64[us]", "datetime").replace("datetime64[ns]", "datetime").replace("float64", "float").replace("int64", "int").replace("int32", "int")}</small></span>`).join("");
+const num = new Set(["Pax", "Miles", "Fare", "Tip", "Total"]);
+$("sample").innerHTML = "<thead><tr>" + D.sample_cols.map(c => `<th class="${num.has(c) ? "n" : ""}">${c}</th>`).join("") + "</tr></thead><tbody>" +
+  D.sample.map(r => "<tr>" + r.map((v, i) => { const c = D.sample_cols[i]; const m = ["Fare","Tip","Total"].includes(c); return `<td class="${num.has(c) ? "n" : ""}">${m ? "$" + v.toFixed(2) : v}</td>`; }).join("") + "</tr>").join("") + "</tbody>";
+
+/* heatmap */
+(function () {
+  const flat = D.heat.flat(), mx = Math.max(...flat);
+  let h = '<div></div>' + [...Array(24).keys()].map(i => `<div class="hl">${i % 3 === 0 ? i : ""}</div>`).join("");
+  D.heat.forEach((row, d) => {
+    h += `<div class="lab">${DAYS[d]}</div>` + row.map((v, i) => `<div class="cell" style="--a:${(0.06 + 0.94 * Math.pow(v / mx, 0.9)).toFixed(3)}" data-t="${FULLDAYS[d]} ${hr(i)}: ${fmt(v)} trips"></div>`).join("");
+  });
+  $("heat").innerHTML = h;
+  $("heat").addEventListener("mouseover", e => { if (e.target.dataset.t) $("heat-read").textContent = e.target.dataset.t; });
+})();
+
+/* ---------- facts ---------- */
+const ph = argmax(D.hour_trips), qh = argmin(D.hour_trips);
+$("f-hour").innerHTML = `Peak hour is <b>${hr(ph)}</b> with <b>${fmt(D.hour_trips[ph])}</b> trips. Quietest is <b>${hr(qh)}</b> with <b>${fmt(D.hour_trips[qh])}</b>.`;
+const pd_ = argmax(D.dow_trips);
+$("f-dow").innerHTML = `<b>${FULLDAYS[pd_]}</b> is busiest with <b>${(100 * D.dow_trips[pd_] / K.trips).toFixed(1)}%</b> of trips.`;
+const dmax = D.daily.reduce((a, b) => b[1] > a[1] ? b : a), dmin = D.daily.reduce((a, b) => b[1] < a[1] ? b : a);
+$("f-daily").innerHTML = `Busiest date <b>${dmax[0]}</b> (${fmt(dmax[1])} trips). Quietest <b>${dmin[0]}</b> (${fmt(dmin[1])}).`;
+const fm = argmax(D.fare_hist.counts);
+$("f-fare").innerHTML = `Most trips cost <b>$${D.fare_hist.edges[fm]}–$${D.fare_hist.edges[fm + 1]}</b>. The right tail is long: a few trips run past $70.`;
+const under3 = (D.dist_hist.counts.slice(0, 3).reduce((a, b) => a + b, 0) / K.trips * 100).toFixed(0);
+$("f-dist").innerHTML = `<b>${under3}%</b> of trips are under 3 miles. The average is ${K.avg_dist.toFixed(2)} miles.`;
+$("f-scatter").innerHTML = `Correlation <b>r = ${D.corr.toFixed(2)}</b>. Each extra mile adds roughly <b>$${(window.__slope || 0).toFixed(2)}</b> to the fare.`;
+const hf = argmax(D.hour_fare);
+$("f-hfare").innerHTML = `Highest average fare at <b>${hr(hf)}</b>: <b>${usd(D.hour_fare[hf])}</b>.`;
+const card = D.payment.find(p => p[0] === "Credit card"), cash = D.payment.find(p => p[0] === "Cash");
+$("f-pay").innerHTML = `Cards cover <b>${(100 * card[1] / K.trips).toFixed(1)}%</b> of trips and cash <b>${(100 * cash[1] / K.trips).toFixed(1)}%</b>.`;
+$("f-pass").innerHTML = `<b>${(100 * D.passengers[0] / K.trips).toFixed(0)}%</b> of trips carry a single passenger.`;
+const wf = argmax(D.dow_fare);
+$("f-wfare").innerHTML = `<b>${FULLDAYS[wf]}</b> has the highest average fare at <b>${usd(D.dow_fare[wf])}</b>.`;
+$("f-bor").innerHTML = `<b>${D.borough[0][0]}</b> accounts for <b>${(100 * D.borough[0][1] / K.trips).toFixed(1)}%</b> of pickups.`;
+
+/* ---------- charts ---------- */
+let charts = [];
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function build() {
+  charts.forEach(c => c.destroy()); charts = [];
+  const ink2 = css("--ink2"), ink3 = css("--ink3"), grid = css("--grid"), surf = css("--surface"), ink = css("--ink");
+  const c1 = css("--c1"), c2 = css("--c2"), c3 = css("--c3"), c4 = css("--c4"), c5 = css("--c5");
+  Chart.defaults.font.family = css("--font-body");
+  Chart.defaults.font.size = 12;
+  Chart.defaults.color = ink2;
+  const tip = { backgroundColor: surf, titleColor: ink, bodyColor: ink2, borderColor: grid, borderWidth: 1, padding: 10, cornerRadius: 6, displayColors: true, boxPadding: 4 };
+  const axes = (x = {}, y = {}) => ({
+    x: Object.assign({ grid: { display: false }, border: { color: grid }, ticks: { color: ink3 } }, x),
+    y: Object.assign({ grid: { color: grid }, border: { display: false }, ticks: { color: ink3 }, beginAtZero: true }, y),
+  });
+  const mk = (id, cfg) => charts.push(new Chart($(id), cfg));
+  const base = { responsive: true, maintainAspectRatio: false, animation: { duration: 500 } };
+  const k = v => v >= 1e6 ? (v / 1e6) + "M" : v >= 1e3 ? (v / 1e3) + "k" : v;
+  const bar = { borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: false };
+
+  mk("c-hour", { type: "bar", data: { labels: [...Array(24).keys()].map(hr), datasets: [{ label: "Trips", data: D.hour_trips, backgroundColor: c1, ...bar, maxBarThickness: 22 }] },
+    options: { ...base, plugins: { legend: { display: false }, tooltip: { ...tip, callbacks: { label: c => fmt(c.raw) + " trips" } } }, scales: axes({ ticks: { color: ink3, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } }, { ticks: { color: ink3, callback: k } }) } });
+
+  mk("c-dow", { type: "bar", data: { labels: DAYS, datasets: [{ label: "Trips", data: D.dow_trips, backgroundColor: D.dow_trips.map((_, i) => i >= 5 ? c2 : c1), ...bar, maxBarThickness: 30 }] },
+    options: { ...base, plugins: { legend: { display: false }, tooltip: { ...tip, callbacks: { label: c => fmt(c.raw) + " trips" } } }, scales: axes({}, { ticks: { color: ink3, callback: k } }) } });
+
+  mk("c-daily", { type: "line", data: { labels: D.daily.map(d => d[0].slice(5)), datasets: [{ label: "Trips", data: D.daily.map(d => d[1]), borderColor: c1, borderWidth: 2, pointRadius: 3, pointBackgroundColor: c1, pointBorderColor: surf, pointBorderWidth: 2, pointHoverRadius: 6, tension: .3, fill: true, backgroundColor: ctx => { const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 270); g.addColorStop(0, c1 + "55"); g.addColorStop(1, c1 + "00"); return g; } }] },
+    options: { ...base, interaction: { mode: "index", intersect: false }, plugins: { legend: { display: false }, tooltip: { ...tip, callbacks: { title: i => "Jan " + parseInt(i[0].label.slice(3)) + ", 2024", label: c => fmt(c.raw) + " trips" } } }, scales: axes({ ticks: { color: ink3, maxRotation: 0, autoSkip: true, maxTicksLimit: 16 } }, { ticks: { color: ink3, callback: k } }) } });
+
+  mk("c-fare", { type: "bar", data: { labels: D.fare_hist.counts.map((_, i) => "$" + D.fare_hist.edges[i] + (i === 15 ? "+" : "")), datasets: [{ label: "Trips", data: D.fare_hist.counts, backgroundColor: c3, ...bar, categoryPercentage: 1, barPercentage: .92 }] },
+    options: { ...base, plugins: { legend: { display: false }, tooltip: { ...tip, callbacks: { title: i => { const j = i[0].dataIndex; return "$" + D.fare_hist.edges[j] + " to $" + D.fare_hist.edges[j + 1]; }, label: c => fmt(c.raw) + " trips" } } }, scales: axes({ ticks: { color: ink3, maxRotation: 0, autoSkip: true, maxTicksLimit: 9 } }, { ticks: { color: ink3, callback: k } }) } });
+
+  mk("c-dist", { type: "bar", data: { labels: D.dist_hist.counts.map((_, i) => D.dist_hist.edges[i] + "–" + D.dist_hist.edges[i + 1]), datasets: [{ label: "Trips", data: D.dist_hist.counts, backgroundColor: c2, ...bar, categoryPercentage: 1, barPercentage: .92 }] },
+    options: { ...base, plugins: { legend: { display: false }, tooltip: { ...tip, callbacks: { title: i => i[0].label + " miles", label: c => fmt(c.raw) + " trips" } } }, scales: axes({ title: { display: true, text: "Miles", color: ink3 } }, { ticks: { color: ink3, callback: k } }) } });
+
+  // least-squares line
+  const pts = D.scatter, n = pts.length, mx = sum(pts.map(p => p[0])) / n, my = sum(pts.map(p => p[1])) / n;
+  const slope = sum(pts.map(p => (p[0] - mx) * (p[1] - my))) / sum(pts.map(p => (p[0] - mx) ** 2)), icpt = my - slope * mx;
+  $("f-scatter").innerHTML = `Correlation <b>r = ${D.corr.toFixed(2)}</b>. Each extra mile adds roughly <b>${usd(slope)}</b> to the fare, on top of a base near <b>${usd(icpt)}</b>.`;
+  mk("c-scatter", { type: "scatter", data: { datasets: [
+      { label: "Trip", data: pts.map(p => ({ x: p[0], y: p[1] })), backgroundColor: c2 + "66", pointRadius: 3, pointHoverRadius: 6 },
+      { label: "Fitted line", type: "line", data: [{ x: 0, y: icpt }, { x: 40, y: icpt + slope * 40 }], borderColor: c1, borderWidth: 2.5, pointRadius: 0 }] },
+    options: { ...base, plugins: { legend: { display: true, labels: { color: ink2, usePointStyle: true, boxWidth: 8 } }, tooltip: { ...tip, callbacks: { label: c => c.datasetIndex === 0 ? `${c.parsed.x} mi, ${usd(c.parsed.y)}` : "Fitted line" } } },
+      scales: axes({ type: "linear", grid: { color: grid }, title: { display: true, text: "Distance (miles)", color: ink3 }, max: 30 }, { title: { display: true, text: "Fare ($)", color: ink3 }, max: 150 }) } });
+
+  mk("c-hfare", { type: "line", data: { labels: [...Array(24).keys()].map(hr), datasets: [{ label: "Avg fare", data: D.hour_fare, borderColor: c4, borderWidth: 2, pointRadius: 0, pointHoverRadius: 6, tension: .35 }] },
+    options: { ...base, interaction: { mode: "index", intersect: false }, plugins: { legend: { display: false }, tooltip: { ...tip, callbacks: { label: c => usd(c.raw) } } }, scales: axes({ ticks: { color: ink3, maxRotation: 0, autoSkip: true, maxTicksLimit: 5 } }, { beginAtZero: false, ticks: { color: ink3, callback: v => "$" + v } }) } });
+
+  const payCols = [c1, c2, c3, c4, c5];
+  mk("c-pay", { type: "doughnut", data: { labels: D.payment.map(p => p[0]), datasets: [{ data: D.payment.map(p => p[1]), backgroundColor: payCols, borderColor: surf, borderWidth: 2 }] },
+    options: { ...base, cutout: "62%", plugins: { legend: { position: "bottom", labels: { color: ink2, usePointStyle: true, boxWidth: 8, padding: 12 } }, tooltip: { ...tip, callbacks: { label: c => `${c.label}: ${fmt(c.raw)} (${(100 * c.raw / K.trips).toFixed(1)}%)` } } } } });
+
+  mk("c-pass", { type: "bar", data: { labels: ["1", "2", "3", "4", "5", "6"], datasets: [{ label: "Trips", data: D.passengers, backgroundColor: c3, ...bar, maxBarThickness: 34 }] },
+    options: { ...base, plugins: { legend: { display: false }, tooltip: { ...tip, callbacks: { title: i => i[0].label + (i[0].label === "1" ? " passenger" : " passengers"), label: c => fmt(c.raw) + " trips" } } }, scales: axes({}, { type: "logarithmic", beginAtZero: false, min: 10000, ticks: { color: ink3, callback: v => [1e4, 1e5, 1e6].includes(v) ? k(v) : "" } }) } });
+
+  mk("c-wfare", { type: "bar", data: { labels: DAYS, datasets: [{ label: "Avg fare", data: D.dow_fare, backgroundColor: c4, ...bar, maxBarThickness: 30 }] },
+    options: { ...base, plugins: { legend: { display: false }, tooltip: { ...tip, callbacks: { label: c => usd(c.raw) } } }, scales: axes({}, { ticks: { color: ink3, callback: v => "$" + v } }) } });
+
+  const hbar = (id, rows, col) => mk(id, { type: "bar", data: { labels: rows.map(r => r[0]), datasets: [{ label: "Trips", data: rows.map(r => r[2]), backgroundColor: col, borderRadius: { topRight: 4, bottomRight: 4 }, borderSkipped: false, maxBarThickness: 20 }] },
+    options: { ...base, indexAxis: "y", plugins: { legend: { display: false }, tooltip: { ...tip, callbacks: { afterTitle: i => rows[i[0].dataIndex][1], label: c => fmt(c.raw) + " trips" } } },
+      scales: { x: { grid: { color: grid }, border: { display: false }, ticks: { color: ink3, callback: k } }, y: { grid: { display: false }, border: { color: grid }, ticks: { color: ink2, font: { size: 11.5 }, callback: function (v) { const s = this.getLabelForValue(v); return s.length > 26 ? s.slice(0, 25) + "…" : s; } } } } } });
+  hbar("c-pu", D.top_pu, c1);
+  hbar("c-do", D.top_do, c2);
+
+  mk("c-bor", { type: "bar", data: { labels: D.borough.map(b => b[0]), datasets: [{ label: "Trips", data: D.borough.map(b => b[1]), backgroundColor: c3, borderRadius: { topRight: 4, bottomRight: 4 }, borderSkipped: false, maxBarThickness: 22 }] },
+    options: { ...base, indexAxis: "y", plugins: { legend: { display: false }, tooltip: { ...tip, callbacks: { label: c => `${fmt(c.raw)} trips (${(100 * c.raw / K.trips).toFixed(1)}%)` } } },
+      scales: { x: { type: "logarithmic", min: 1000, grid: { color: grid }, border: { display: false }, ticks: { color: ink3, callback: v => [1e3, 1e4, 1e5, 1e6].includes(v) ? k(v) : "" } }, y: { grid: { display: false }, border: { color: grid }, ticks: { color: ink2 } } } } });
+}
+
+build();
+let t; const rebuild = () => { clearTimeout(t); t = setTimeout(build, 60); };
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", rebuild);
+new MutationObserver(rebuild).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+</script>

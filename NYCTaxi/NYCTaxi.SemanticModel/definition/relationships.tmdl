@@ -1,0 +1,23 @@
+relationship trips_to_zones
+	fromColumn: Trips.PULocationID
+	toColumn: Zones.LocationID
+
+relationship trips_to_dropoff_zones
+	fromColumn: Trips.DOLocationID
+	toColumn: DropoffZones.LocationID
+
+relationship 807313a0-d6f2-461a-aa45-145d15b7a02c
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Trips.PickupTime
+	toColumn: LocalDateTable_cb0b72f3-f751-4aba-a3fc-18c79ec31482.Date
+
+relationship 5c80cda1-a00e-4d1a-aaf1-6f57b0f10541
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Trips.DropoffTime
+	toColumn: LocalDateTable_28d673f1-a232-425f-8226-439fb9fe8dfc.Date
+
+relationship eb8c4ce8-9e25-4156-a7ca-550eaf82bad7
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Trips.TripDate
+	toColumn: LocalDateTable_cde0f859-f2b2-438e-bca1-0b8fb5d497dc.Date
+

@@ -1,0 +1,54 @@
+table DropoffZones
+	lineageTag: d77549cf-41c8-42d1-90cf-f5de7784fad6
+
+	column LocationID
+		dataType: int64
+		formatString: 0
+		lineageTag: 68f69ce1-c605-4d76-bb1e-7f5d2e749e6f
+		summarizeBy: none
+		sourceColumn: LocationID
+
+	column Borough
+		dataType: string
+		lineageTag: e42bf50a-ad6d-4ae2-88be-ae284893d757
+		summarizeBy: none
+		sourceColumn: Borough
+
+	column Zone
+		dataType: string
+		lineageTag: a11f57d2-8df8-4e3c-b39d-adfa28d0a753
+		summarizeBy: none
+		sourceColumn: Zone
+
+	column service_zone
+		dataType: string
+		lineageTag: 86d389a4-eceb-4837-a06e-4ff2f7d727f2
+		summarizeBy: none
+		sourceColumn: service_zone
+
+	column Latitude
+		dataType: double
+		formatString: 0.0000
+		lineageTag: 56bf61ec-5393-45c9-99df-bcde9447ff50
+		dataCategory: Latitude
+		summarizeBy: none
+		sourceColumn: Latitude
+
+	column Longitude
+		dataType: double
+		formatString: 0.0000
+		lineageTag: 6ce8437d-9013-40ef-8caa-92e7f0668050
+		dataCategory: Longitude
+		summarizeBy: none
+		sourceColumn: Longitude
+
+	partition DropoffZones = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "zones_geo.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"LocationID", Int64.Type}, {"Borough", type text}, {"Zone", type text}, {"service_zone", type text}, {"Latitude", type number}, {"Longitude", type number}}, "en-US")
+				in
+				    Typed
+

@@ -1,0 +1,24 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-IN
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["Trips","Zones","DropoffZones","DataFolder"]
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table Trips
+ref table Zones
+ref table DropoffZones
+ref table DateTableTemplate_a7888ab4-f1f9-454c-a508-2dfe7e50b90f
+ref table LocalDateTable_cb0b72f3-f751-4aba-a3fc-18c79ec31482
+ref table LocalDateTable_28d673f1-a232-425f-8226-439fb9fe8dfc
+ref table LocalDateTable_cde0f859-f2b2-438e-bca1-0b8fb5d497dc
+
+ref cultureInfo en-US
+

@@ -1,0 +1,274 @@
+table Trips
+	lineageTag: 1272c296-654b-4d61-8368-ca2f1f1bd3a8
+
+	measure 'Trip Count' = COUNTROWS(Trips)
+		formatString: #,0
+		lineageTag: 880b9996-5d42-456d-a908-902a9437078f
+
+	measure 'Total Revenue' = SUM(Trips[Total])
+		formatString: $#,0
+		lineageTag: 46d1f8e5-4617-41ef-94c2-efa1056497cd
+
+	measure 'Avg Fare' = AVERAGE(Trips[Fare])
+		formatString: $#,0.00
+		lineageTag: daf6f90a-5678-4c7e-881f-6bb6b627381a
+
+	measure 'Avg Distance' = AVERAGE(Trips[Distance])
+		formatString: 0.00
+		lineageTag: d42fb581-6ccd-4870-9900-373274c0cb4c
+
+	measure 'Avg Tip (Card)' = CALCULATE(AVERAGE(Trips[Tip]), Trips[PaymentCode] = 1)
+		formatString: $#,0.00
+		lineageTag: dd411d22-c560-4979-8035-747e5a82b296
+
+	measure 'Tip Rate (Card)' = DIVIDE(CALCULATE(SUM(Trips[Tip]), Trips[PaymentCode] = 1), CALCULATE(SUM(Trips[Fare]), Trips[PaymentCode] = 1))
+		formatString: 0.0%
+		lineageTag: bd94ad5c-94e5-4521-8537-6196912a2511
+
+	measure 'Avg Passengers' = AVERAGE(Trips[Passengers])
+		formatString: 0.00
+		lineageTag: c058124f-4d57-48c8-9221-12ae60038d07
+
+	measure 'Avg Duration (min)' = CALCULATE(AVERAGE(Trips[Duration]), Trips[Duration] > 0, Trips[Duration] < 180)
+		formatString: 0.0
+		lineageTag: fce56562-5082-4e3b-b787-3e44119abbdd
+
+	measure 'Avg Speed (mph)' = DIVIDE(CALCULATE(SUM(Trips[Distance]), Trips[Duration] > 0, Trips[Duration] < 180), CALCULATE(SUM(Trips[Duration]), Trips[Duration] > 0, Trips[Duration] < 180) / 60)
+		formatString: 0.0
+		lineageTag: 107e7fce-b801-4e5c-b363-63ef74c52832
+
+	measure 'Card Share' = DIVIDE(CALCULATE([Trip Count], Trips[PaymentCode] = 1), [Trip Count])
+		formatString: 0.0%
+		lineageTag: a231ba94-2f8f-44d5-a73d-22ccc6fba473
+
+	measure 'Fare per Mile' = DIVIDE(SUM(Trips[Fare]), SUM(Trips[Distance]))
+		formatString: $#,0.00
+		lineageTag: 8c9c9efd-7822-46a0-9d0f-055aaa6c37be
+
+	measure 'Revenue per Trip' = DIVIDE([Total Revenue], [Trip Count])
+		formatString: $#,0.00
+		lineageTag: 2b5480f7-fd6f-4ec6-bce8-6e365a99e1d3
+
+	measure 'Avg Trips per Day' = DIVIDE([Trip Count], DISTINCTCOUNT(Trips[TripDate]))
+		formatString: #,0
+		lineageTag: b4dc946d-8097-44ae-8900-7a8fd9240d8d
+
+	measure 'Top10 Zone Trips' = VAR r = RANKX(ALLSELECTED(Zones[Zone]), [Trip Count], , DESC, Dense) RETURN IF(r <= 10, [Trip Count])
+		formatString: #,0
+		lineageTag: c466427a-5ca3-4ed2-81e1-30b62323f0ba
+
+	measure 'Top10 Dropoff Trips' = VAR r = RANKX(ALLSELECTED(DropoffZones[Zone]), [Trip Count], , DESC, Dense) RETURN IF(r <= 10, [Trip Count])
+		formatString: #,0
+		lineageTag: 6cdcb4ab-9691-4c3b-bd1b-e0dbc8da912d
+
+	measure 'Peak Hour' = MAXX(TOPN(1, VALUES(Trips[Hour]), [Trip Count]), Trips[Hour])
+		formatString: 0
+		lineageTag: 510cf810-6fc0-49f4-892b-9435f20d13a8
+
+	measure 'Share of All Trips' = DIVIDE([Trip Count], CALCULATE([Trip Count], ALL(Trips)))
+		formatString: 0.0%
+		lineageTag: 35076dd3-f8a0-41a3-9dd1-f2e77ecad72b
+
+	column PickupTime
+		dataType: dateTime
+		formatString: dd mmm yyyy hh:nn
+		lineageTag: a0e8cf79-a2aa-4514-a525-257583958092
+		summarizeBy: none
+		sourceColumn: PickupTime
+
+		variation Variation
+			isDefault
+			relationship: 807313a0-d6f2-461a-aa45-145d15b7a02c
+			defaultHierarchy: LocalDateTable_cb0b72f3-f751-4aba-a3fc-18c79ec31482.'Date Hierarchy'
+
+	column DropoffTime
+		dataType: dateTime
+		formatString: dd mmm yyyy hh:nn
+		lineageTag: bf84fe31-c97e-4670-a91a-ce256d0f1295
+		summarizeBy: none
+		sourceColumn: DropoffTime
+
+		variation Variation
+			isDefault
+			relationship: 5c80cda1-a00e-4d1a-aaf1-6f57b0f10541
+			defaultHierarchy: LocalDateTable_28d673f1-a232-425f-8226-439fb9fe8dfc.'Date Hierarchy'
+
+	column Passengers
+		dataType: int64
+		formatString: 0
+		lineageTag: 617040c6-4155-470e-a686-b23a2f7f26d4
+		summarizeBy: sum
+		sourceColumn: Passengers
+
+		annotation SummarizationSetBy = Automatic
+
+	column Distance
+		dataType: double
+		formatString: 0.00
+		lineageTag: 967beabb-02bb-4711-9ab9-a73afdfac5e2
+		summarizeBy: sum
+		sourceColumn: Distance
+
+		annotation SummarizationSetBy = Automatic
+
+	column PULocationID
+		dataType: int64
+		formatString: 0
+		lineageTag: 2a9d5709-1ea3-4f19-a780-b029e41765a6
+		summarizeBy: none
+		sourceColumn: PULocationID
+
+	column DOLocationID
+		dataType: int64
+		formatString: 0
+		lineageTag: 00da7797-58f3-4af2-a1ac-64ae10f96ce4
+		summarizeBy: none
+		sourceColumn: DOLocationID
+
+	column PaymentCode
+		dataType: int64
+		formatString: 0
+		lineageTag: b681c3a8-6261-4cfd-af9d-8a0fb23a9d45
+		summarizeBy: count
+		sourceColumn: PaymentCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column Fare
+		dataType: double
+		formatString: $#,0.00
+		lineageTag: 2664e6bb-e51b-42f2-8345-ad0982b7bbaf
+		summarizeBy: sum
+		sourceColumn: Fare
+
+		annotation SummarizationSetBy = Automatic
+
+	column Tip
+		dataType: double
+		formatString: $#,0.00
+		lineageTag: c7193f76-f819-4884-9785-e37f1e41d66e
+		summarizeBy: sum
+		sourceColumn: Tip
+
+		annotation SummarizationSetBy = Automatic
+
+	column Total
+		dataType: double
+		formatString: $#,0.00
+		lineageTag: 3d57cea1-717f-4961-942e-bdd8ca3072dc
+		summarizeBy: sum
+		sourceColumn: Total
+
+		annotation SummarizationSetBy = Automatic
+
+	column Hour
+		dataType: int64
+		formatString: 0
+		lineageTag: 457cf79d-f18b-4dfb-b22c-3c0e4c595b71
+		summarizeBy: sum
+		sourceColumn: Hour
+
+		annotation SummarizationSetBy = Automatic
+
+	column DayNum
+		dataType: int64
+		formatString: 0
+		lineageTag: ae1d5205-c2d6-4d65-ba01-4ed2d1f16489
+		summarizeBy: sum
+		sourceColumn: DayNum
+
+		annotation SummarizationSetBy = Automatic
+
+	column DayName
+		dataType: string
+		lineageTag: d40d4404-ff5e-4686-950e-c5605d2fd625
+		summarizeBy: none
+		sourceColumn: DayName
+		sortByColumn: DayNum
+
+	column TripDate
+		dataType: dateTime
+		formatString: dd mmm
+		lineageTag: c8c6ea73-0d97-4d28-bb29-834ae0e1a595
+		summarizeBy: none
+		sourceColumn: TripDate
+
+		variation Variation
+			isDefault
+			relationship: eb8c4ce8-9e25-4156-a7ca-550eaf82bad7
+			defaultHierarchy: LocalDateTable_cde0f859-f2b2-438e-bca1-0b8fb5d497dc.'Date Hierarchy'
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Payment
+		dataType: string
+		lineageTag: f8d49547-f021-4757-aeee-2da826ae36ba
+		summarizeBy: none
+		sourceColumn: Payment
+
+	column FareBandOrder
+		dataType: int64
+		formatString: 0
+		lineageTag: 52041421-9966-4c9f-970d-4710cc62a165
+		summarizeBy: sum
+		sourceColumn: FareBandOrder
+
+		annotation SummarizationSetBy = Automatic
+
+	column FareBand
+		dataType: string
+		lineageTag: cd4a1863-bf14-4654-8c3a-e5db3beb7443
+		summarizeBy: none
+		sourceColumn: FareBand
+		sortByColumn: FareBandOrder
+
+	column DistanceBandOrder
+		dataType: int64
+		formatString: 0
+		lineageTag: 3be30d79-58b3-4533-8d35-21d88321d84f
+		summarizeBy: sum
+		sourceColumn: DistanceBandOrder
+
+		annotation SummarizationSetBy = Automatic
+
+	column DistanceBand
+		dataType: string
+		lineageTag: d63c9272-5989-4b1b-9a0b-2b2174387762
+		summarizeBy: none
+		sourceColumn: DistanceBand
+		sortByColumn: DistanceBandOrder
+
+	column TimeOfDayOrder
+		dataType: int64
+		formatString: 0
+		lineageTag: de5979d6-523c-424d-943e-3bcd596afa6f
+		summarizeBy: sum
+		sourceColumn: TimeOfDayOrder
+
+		annotation SummarizationSetBy = Automatic
+
+	column TimeOfDay
+		dataType: string
+		lineageTag: 4c72deea-7883-4a01-be75-5be8b02f6ec2
+		summarizeBy: none
+		sourceColumn: TimeOfDay
+		sortByColumn: TimeOfDayOrder
+
+	column Duration
+		dataType: double
+		formatString: 0.0
+		lineageTag: a14f2527-ed68-4ce9-bfce-1f2cadc462f6
+		summarizeBy: sum
+		sourceColumn: Duration
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Trips = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(DataFolder & "trips_clean.parquet")),
+				    Typed = Table.TransformColumnTypes(Source, {{"PickupTime", type datetime}, {"DropoffTime", type datetime}, {"Passengers", Int64.Type}, {"Distance", type number}, {"PULocationID", Int64.Type}, {"DOLocationID", Int64.Type}, {"PaymentCode", Int64.Type}, {"Fare", type number}, {"Tip", type number}, {"Total", type number}, {"Hour", Int64.Type}, {"DayNum", Int64.Type}, {"DayName", type text}, {"TripDate", type date}, {"Payment", type text}, {"FareBandOrder", Int64.Type}, {"FareBand", type text}, {"DistanceBandOrder", Int64.Type}, {"DistanceBand", type text}, {"TimeOfDayOrder", Int64.Type}, {"TimeOfDay", type text}, {"Duration", type number}})
+				in
+				    Typed
+
